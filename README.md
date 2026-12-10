@@ -14,6 +14,23 @@
 2. Can an AI agent run this analysis with real GIS tools (the PySAL tools of [gis-mcp](https://github.com/mahdin75/gis-mcp)) and get the same numbers as a script?
 3. Do past hot spots add information to the benchmark deforestation risk map of **VCS Tool VT0007** (Unplanned Deforestation Allocation), which VM0048 projects rely on?
 
+## How it works
+
+```mermaid
+flowchart LR
+    H[(Hansen GFC v1.13<br/>tree cover 2000, loss year)] --> A[Aggregate to 90 m<br/>three periods]
+    A --> X[5 km hexagons in LAEA<br/>annual loss rate]
+    X --> G[gis-mcp through an<br/>MCP client: Moran, LISA, Gi]
+    X --> E[esda script: Gi*,<br/>9,999 permutations, FDR]
+    G --> K{Same numbers?}
+    E --> K
+    E --> M[Hot spot maps]
+    H --> V[VT0007-style benchmark:<br/>distance to forest edge]
+    M --> V2[Benchmark split by<br/>past hot spots]
+    V --> C[MedAE on the<br/>next period]
+    V2 --> C
+```
+
 ## Study areas
 
 | Region | Departments | 5 km hexagons | Forest 2000 (ha) |
@@ -83,6 +100,15 @@ The agent explored, the script confirmed, and both agreed.
 ![VT0007-style comparison](outputs/maps/vt0007_comparison.png)
 
 VT0007 accepts an alternative model only if it beats the benchmark's MedAE in both the calibration and the confirmation test. In this simplified set-up the hot spot alternative does so in both regions. The distance to the edge tells where deforestation *can* happen; the clusters add where it is *already moving*. This makes spatial autocorrelation a reasonable candidate covariate for alternative risk maps, and a useful check for a VVB reviewing allocated activity data.
+
+**How well it works.**
+
+| Check | Reference | Result |
+|---|---|---|
+| Global Moran's I, gis-mcp vs. esda | 6 runs | Same value to four decimals in all six |
+| Local Moran's I, gis-mcp vs. esda | Every hexagon | Same values to 1e-14 |
+| Getis-Ord from gis-mcp | Gi* with a multiple-testing correction | Not available in the tool: it returns Gi without correction, so the maps use esda |
+| Hot spot alternative vs. VT0007-style benchmark | Must beat the benchmark MedAE in both tests | Better in 4 of 4 tests: -50 % and -46 % in the Amazon arc, only -25 % and -23 % in Chocó |
 
 ## Limitations
 
