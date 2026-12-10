@@ -61,13 +61,13 @@ Raw tiles (about 1.6 GB) are not stored here; `scripts/01_download_data.py` down
 
 | Measurement | CRS | Why |
 |---|---|---|
-| Hexagons, their areas and the 5.5 km distance band | Lambert Azimuthal Equal Area centred on Colombia (`+proj=laea +lat_0=4 +lon_0=-73.5`, WGS84) | Equal-area, so every hexagon covers 21.65 km² in both regions. At the corners of both regions distances are off by 0.07 % at most, under 4 m on the 5.5 km band |
+| Hexagons, their areas and the 5.5 km distance band | Lambert Azimuthal Equal Area centred on Colombia (`+proj=laea +lat_0=4 +lon_0=-73.5`, WGS84) | Equal-area, so every hexagon covers 21.65 km² in both regions. At the corners of the bounding box of each region distances are off by 0.07 % at most, under 4 m on the 5.5 km band |
 | Area of each Hansen pixel | Geodesic area on the WGS84 ellipsoid, row by row | Hansen tiles are in degrees, and a 30 m pixel covers less ground as latitude grows |
 | Distance to the forest edge (VT0007-style test) | The 90 m grid in degrees, with cell width and height converted to metres for each row | An approximation, adequate for 90 m cells and the 30 distance classes of the test |
 
 Two alternatives were checked with `scripts/00_crs_choice.py` and discarded:
 
-- UTM. The Amazon arc spans UTM zones 18 and 19 and crosses the equator (0.71° S to 4.93° N). In WGS 84 / UTM zone 18N, area scale errors at the corners of the two regions run from -0.05 % to +0.69 %, and splitting the grid by zone would break the hexagons and their neighbour weights.
+- UTM. The Amazon arc spans UTM zones 18 and 19 and crosses the equator (0.71° S to 4.93° N). In WGS 84 / UTM zone 18N, area scale errors at those corners run from -0.05 % to +0.69 %, and splitting the grid by zone would break the hexagons and their neighbour weights.
 - MAGNA-SIRGAS 2018 / Origen-Nacional (EPSG:9377), the single national origin of official Colombian cartography ([IGAC Resolución 471 de 2020](https://www.igac.gov.co/transparencia-y-acceso-a-la-informacion-publica/normograma/resolucion-no-471-de-2020)). It is a Transverse Mercator projection, which keeps shapes but not areas: area errors at the same corners run from +0.11 % to +0.57 %. It is the CRS to use when the results have to be delivered as official cartography, with areas measured in an equal-area CRS.
 
 ## Results
