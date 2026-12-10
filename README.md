@@ -31,6 +31,12 @@ flowchart LR
     V2 --> C
 ```
 
+## Demo
+
+![Tree cover loss year by year, 2001-2025, in Chocó and the Amazon deforestation arc](outputs/maps/timelapse_2001_2025.gif)
+
+One frame per year, drawn with `scripts/07_timelapse.py`. The 30 m Hansen tiles are read once and cached as loss counts per year in 417 m cells (0.00375°), so the animation never reloads them. The background is the Landsat-derived tree cover of 2000, not a generic basemap.
+
 ## Study areas
 
 | Region | Departments | 5 km hexagons | Forest 2000 (ha) |
@@ -121,6 +127,7 @@ VT0007 accepts an alternative model only if it beats the benchmark's MedAE in bo
 | Global Moran's I, gis-mcp vs. esda | 6 runs | Same value to four decimals in all six |
 | Local Moran's I, gis-mcp vs. esda | Every hexagon | Same values to 1e-14 |
 | Getis-Ord from gis-mcp | Gi* with a multiple-testing correction | Not available in the tool: it returns Gi without correction, so the maps use esda |
+| Timelapse cache vs. hexagons, forest 2000 and loss per period | Totals of the 5 km hexagons | Within 0.3 % to 2.3 % in both regions; the cache counts cells whose centre falls inside the departments |
 | Hot spot alternative vs. VT0007-style benchmark | Must beat the benchmark MedAE in both tests | Better in 4 of 4 tests: -50 % and -46 % in the Amazon arc, only -25 % and -23 % in Chocó |
 
 ## Limitations
@@ -149,6 +156,8 @@ python scripts/03_build_hexgrid.py --region amazon_arc  # repeat with --region c
 python scripts/04_spatial_stats.py --gis-mcp "$(which gis-mcp)"
 python scripts/05_vt0007_benchmark.py --region amazon_arc  # repeat with --region choco
 python scripts/06_figures.py
+python scripts/07_timelapse.py cache --region amazon_arc  # repeat with --region choco
+python scripts/07_timelapse.py gif
 ```
 
 ## Related work
@@ -164,7 +173,7 @@ python scripts/06_figures.py
 ├── data/processed/   5 km hexagons with rates, LISA, Gi* and VT0007 predictions (GeoPackage)
 ├── results/          summary tables and the 2016 benchmark risk class rasters
 ├── notebooks/        Colab-ready notebook (agent step + script step)
-├── scripts/          00 CRS choice, 01 download, 02 aggregate, 03 hexagons, 04 statistics, 05 VT0007 test, 06 figures
+├── scripts/          00 CRS choice, 01 download, 02 aggregate, 03 hexagons, 04 statistics, 05 VT0007 test, 06 figures, 07 timelapse
 ├── tests/            unit tests of the geometric and VT0007 helpers
 └── outputs/maps/     figures used in this README
 ```
