@@ -57,6 +57,19 @@ Raw tiles (about 1.6 GB) are not stored here; `scripts/01_download_data.py` down
 4. **Script step**: the same statistics are recomputed with `esda`, and the maps use choices the tool does not expose: **Getis-Ord Gi\*** (the hexagon itself included), binary first-ring weights, **9,999 permutations** and a **False Discovery Rate** correction at 5 %.
 5. **VT0007-style test** (`05_vt0007_benchmark.py`): a benchmark risk map from the distance to the forest edge (30 geometric classes up to the negligible risk threshold that contains 99.5 % of past loss), intersected with departments, fitted on one period and applied to the next. The alternative splits the same modelling regions by the Gi\* hot / cold spot class of the fitting period. Both are scaled to the observed loss and scored with the **median absolute error (MedAE)** per hexagon, in two sequential tests.
 
+## Coordinate reference systems
+
+| Measurement | CRS | Why |
+|---|---|---|
+| Hexagons, their areas and the 5.5 km distance band | Lambert Azimuthal Equal Area centred on Colombia (`+proj=laea +lat_0=4 +lon_0=-73.5`, WGS84) | Equal-area, so every hexagon covers 21.65 km² in both regions. At the corners of both regions distances are off by 0.07 % at most, under 4 m on the 5.5 km band |
+| Area of each Hansen pixel | Geodesic area on the WGS84 ellipsoid, row by row | Hansen tiles are in degrees, and a 30 m pixel covers less ground as latitude grows |
+| Distance to the forest edge (VT0007-style test) | The 90 m grid in degrees, with cell width and height converted to metres for each row | An approximation, adequate for 90 m cells and the 30 distance classes of the test |
+
+Two alternatives were checked with `scripts/00_crs_choice.py` and discarded:
+
+- UTM. The Amazon arc spans UTM zones 18 and 19 and crosses the equator (0.71° S to 4.93° N). In WGS 84 / UTM zone 18N, area scale errors at the corners of the two regions run from -0.05 % to +0.69 %, and splitting the grid by zone would break the hexagons and their neighbour weights.
+- MAGNA-SIRGAS 2018 / Origen-Nacional (EPSG:9377), the single national origin of official Colombian cartography ([IGAC Resolución 471 de 2020](https://www.igac.gov.co/transparencia-y-acceso-a-la-informacion-publica/normograma/resolucion-no-471-de-2020)). It is a Transverse Mercator projection, which keeps shapes but not areas: area errors at the same corners run from +0.11 % to +0.57 %. It is the CRS to use when the results have to be delivered as official cartography, with areas measured in an equal-area CRS.
+
 ## Results
 
 ### 1. Loss is strongly and persistently clustered
@@ -116,7 +129,7 @@ VT0007 accepts an alternative model only if it beats the benchmark's MedAE in bo
 - **This is not the official VT0007.** The test uses 90 m cells, a 50 % rule for forest cells, departments as administrative divisions, quantities scaled to the observed loss ("testing" mode) and MedAE over 5 km hexagons. Risk maps for VM0048 projects are produced by Verra's designated service providers with the official tool ([UDef-ARP](https://github.com/Clark-Labs/UDef-ARP)).
 - The alternative has three times more modelling regions; it was tested only out of sample, on the next period, which limits but does not remove the risk of over-fitting.
 - Results depend on the **5 km hexagon size** and the 5.5 km band (modifiable areal unit problem).
-- **CRS used:** areas, hexagons and distance bands in LAEA Colombia (`+proj=laea +lat_0=4 +lon_0=-73.5`); pixel areas geodesic on WGS84; edge distances on a locally metric 90 m grid.
+- **CRS used:** LAEA Colombia for hexagons, areas and distance bands, geodesic pixel areas, and an approximate metric grid for edge distances (see [Coordinate reference systems](#coordinate-reference-systems)).
 
 ## Reproduce it
 
@@ -130,6 +143,7 @@ cd deforestation-hotspots-colombia
 conda env create -f environment.yml && conda activate defor-hotspots
 uv tool install --python 3.12 gis-mcp==0.15.0
 python scripts/01_download_data.py                      # Hansen tiles and boundaries
+python scripts/00_crs_choice.py                         # optional: why LAEA and not UTM or Origen-Nacional
 python scripts/02_aggregate_gfc.py --region amazon_arc  # repeat with --region choco
 python scripts/03_build_hexgrid.py --region amazon_arc  # repeat with --region choco
 python scripts/04_spatial_stats.py --gis-mcp "$(which gis-mcp)"
@@ -150,7 +164,7 @@ python scripts/06_figures.py
 ├── data/processed/   5 km hexagons with rates, LISA, Gi* and VT0007 predictions (GeoPackage)
 ├── results/          summary tables and the 2016 benchmark risk class rasters
 ├── notebooks/        Colab-ready notebook (agent step + script step)
-├── scripts/          01 download, 02 aggregate, 03 hexagons, 04 statistics, 05 VT0007 test, 06 figures
+├── scripts/          00 CRS choice, 01 download, 02 aggregate, 03 hexagons, 04 statistics, 05 VT0007 test, 06 figures
 ├── tests/            unit tests of the geometric and VT0007 helpers
 └── outputs/maps/     figures used in this README
 ```
